@@ -1,0 +1,6 @@
+{
+  "name": "GearUp Pro",
+  "description": "Bike workshop billing, customer & vehicle records, A4 PDF invoices, payment tracking, and local database backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

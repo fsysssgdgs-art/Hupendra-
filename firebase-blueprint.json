@@ -1,0 +1,479 @@
+{
+  "entities": {
+    "WorkshopProfile": {
+      "title": "WorkshopProfile",
+      "description": "Owner workshop branding and contact information stored per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workshop owner."
+        },
+        "workshopName": {
+          "type": "string",
+          "description": "Name of the bike workshop."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Workshop owner name."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Primary workshop mobile number."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Optional WhatsApp contact number."
+        },
+        "address": {
+          "type": "string",
+          "description": "Workshop street address."
+        },
+        "city": {
+          "type": "string",
+          "description": "City name."
+        },
+        "state": {
+          "type": "string",
+          "description": "State name."
+        },
+        "gstNumber": {
+          "type": "string",
+          "description": "Optional GST registration number."
+        },
+        "emailAddress": {
+          "type": "string",
+          "description": "Optional workshop email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "workshopName",
+        "ownerName",
+        "mobileNumber",
+        "whatsappNumber",
+        "address",
+        "city",
+        "state",
+        "gstNumber",
+        "emailAddress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Bike workshop customer and their linked vehicles.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workshop owner."
+        },
+        "customerCode": {
+          "type": "string",
+          "description": "Unique customer code such as CUST-0001."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Customer full name."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Customer mobile number."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Optional WhatsApp number."
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional customer address."
+        },
+        "vehicles": {
+          "type": "array",
+          "description": "Bounded list of customer bikes (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "customerCode",
+        "fullName",
+        "mobileNumber",
+        "whatsappNumber",
+        "address",
+        "vehicles",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Bike workshop service invoice with parts, services, and payment history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workshop owner."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "description": "Unique invoice identifier."
+        },
+        "invoiceDate": {
+          "type": "integer",
+          "description": "Invoice date in epoch milliseconds."
+        },
+        "customerCode": {
+          "type": "string",
+          "description": "Customer reference code."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name."
+        },
+        "customerMobile": {
+          "type": "string",
+          "description": "Customer mobile number."
+        },
+        "customerWhatsapp": {
+          "type": "string",
+          "description": "Customer WhatsApp number."
+        },
+        "customerAddress": {
+          "type": "string",
+          "description": "Customer address."
+        },
+        "bikeBrand": {
+          "type": "string",
+          "description": "Bike brand."
+        },
+        "bikeModel": {
+          "type": "string",
+          "description": "Bike model."
+        },
+        "vehicleNumberPlate": {
+          "type": "string",
+          "description": "Bike number plate."
+        },
+        "kmReading": {
+          "type": "integer",
+          "description": "Odometer kilometer reading."
+        },
+        "serviceDate": {
+          "type": "integer",
+          "description": "Service date in epoch milliseconds."
+        },
+        "nextServiceReminderDate": {
+          "type": "integer",
+          "description": "Optional next service reminder date in epoch milliseconds."
+        },
+        "partsTotalPaise": {
+          "type": "integer",
+          "description": "Total parts amount in paise."
+        },
+        "labourTotalPaise": {
+          "type": "integer",
+          "description": "Total service charges in paise."
+        },
+        "subtotalPaise": {
+          "type": "integer",
+          "description": "Subtotal in paise."
+        },
+        "discountPaise": {
+          "type": "integer",
+          "description": "Discount in paise."
+        },
+        "grandTotalPaise": {
+          "type": "integer",
+          "description": "Grand total in paise."
+        },
+        "paidAmountPaise": {
+          "type": "integer",
+          "description": "Total paid amount in paise."
+        },
+        "remainingDuePaise": {
+          "type": "integer",
+          "description": "Remaining balance in paise."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["PAID", "PARTIALLY_PAID", "UNPAID"],
+          "description": "Invoice payment status."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Invoice notes."
+        },
+        "parts": {
+          "type": "array",
+          "description": "Bounded list of parts (max 50)."
+        },
+        "services": {
+          "type": "array",
+          "description": "Bounded list of services (max 50)."
+        },
+        "payments": {
+          "type": "array",
+          "description": "Bounded list of recorded payments (max 50)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "invoiceNumber",
+        "invoiceDate",
+        "customerCode",
+        "customerName",
+        "customerMobile",
+        "customerWhatsapp",
+        "customerAddress",
+        "bikeBrand",
+        "bikeModel",
+        "vehicleNumberPlate",
+        "kmReading",
+        "serviceDate",
+        "partsTotalPaise",
+        "labourTotalPaise",
+        "subtotalPaise",
+        "discountPaise",
+        "grandTotalPaise",
+        "paidAmountPaise",
+        "remainingDuePaise",
+        "paymentStatus",
+        "notes",
+        "parts",
+        "services",
+        "payments",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UdhariRecord": {
+      "title": "UdhariRecord",
+      "description": "Dedicated credit/udhari ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workshop owner."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "description": "Linked invoice number if created from a bill."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name."
+        },
+        "customerMobile": {
+          "type": "string",
+          "description": "Customer mobile number."
+        },
+        "vehicleNumberPlate": {
+          "type": "string",
+          "description": "Bike number plate."
+        },
+        "bikeDetails": {
+          "type": "string",
+          "description": "Bike brand and model summary."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of credit items or service."
+        },
+        "totalUdhariPaise": {
+          "type": "integer",
+          "description": "Total credit amount in paise."
+        },
+        "paidAgainstUdhariPaise": {
+          "type": "integer",
+          "description": "Collected amount in paise."
+        },
+        "balanceUdhariPaise": {
+          "type": "integer",
+          "description": "Remaining balance in paise."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "PARTIAL", "SETTLED"],
+          "description": "Udhari settlement status."
+        },
+        "udhariDate": {
+          "type": "integer",
+          "description": "Date in epoch milliseconds."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "invoiceNumber",
+        "customerName",
+        "customerMobile",
+        "vehicleNumberPlate",
+        "bikeDetails",
+        "description",
+        "totalUdhariPaise",
+        "paidAgainstUdhariPaise",
+        "balanceUdhariPaise",
+        "status",
+        "udhariDate",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaidRecord": {
+      "title": "PaidRecord",
+      "description": "Dedicated paid cash/UPI receipt ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workshop owner."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "description": "Linked invoice number if applicable."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer name."
+        },
+        "customerMobile": {
+          "type": "string",
+          "description": "Customer mobile number."
+        },
+        "vehicleNumberPlate": {
+          "type": "string",
+          "description": "Bike number plate."
+        },
+        "description": {
+          "type": "string",
+          "description": "Payment description."
+        },
+        "amountPaidPaise": {
+          "type": "integer",
+          "description": "Amount received in paise."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["CASH", "UPI", "BANK_TRANSFER", "OTHER"],
+          "description": "Payment mode."
+        },
+        "paidDate": {
+          "type": "integer",
+          "description": "Payment date in epoch milliseconds."
+        },
+        "referenceNote": {
+          "type": "string",
+          "description": "Optional payment reference note."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["INVOICE_FULL", "INVOICE_PARTIAL", "UDHARI_SETTLEMENT"],
+          "description": "Source of receipt."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "invoiceNumber",
+        "customerName",
+        "customerMobile",
+        "vehicleNumberPlate",
+        "description",
+        "amountPaidPaise",
+        "paymentMethod",
+        "paidDate",
+        "referenceNote",
+        "sourceType",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workshop_profile/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/WorkshopProfile"
+      },
+      "description": "Stores the signed-in user's workshop profile."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": {
+        "$ref": "#/entities/CustomerRecord"
+      },
+      "description": "Stores the signed-in user's customers and linked vehicles."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": {
+        "$ref": "#/entities/InvoiceRecord"
+      },
+      "description": "Stores the signed-in user's service invoices."
+    },
+    "/users/{userId}/udhari/{udhariId}": {
+      "schema": {
+        "$ref": "#/entities/UdhariRecord"
+      },
+      "description": "Stores the signed-in user's separate Udhari credit ledger."
+    },
+    "/users/{userId}/paid/{paidId}": {
+      "schema": {
+        "$ref": "#/entities/PaidRecord"
+      },
+      "description": "Stores the signed-in user's separate Paid receipt ledger."
+    }
+  }
+}

@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Entity validation helpers
+    function isValidWorkshopProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.workshopName is string && data.workshopName.size() >= 1 && data.workshopName.size() <= 120 &&
+             data.ownerName is string && data.ownerName.size() <= 100 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 7 && data.mobileNumber.size() <= 30 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+             data.address is string && data.address.size() <= 250 &&
+             data.city is string && data.city.size() <= 80 &&
+             data.state is string && data.state.size() <= 80 &&
+             data.gstNumber is string && data.gstNumber.size() <= 30 &&
+             data.emailAddress is string && data.emailAddress.size() <= 120 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomerRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.customerCode is string && data.customerCode.size() >= 1 && data.customerCode.size() <= 40 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 7 && data.mobileNumber.size() <= 30 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+             data.address is string && data.address.size() <= 250 &&
+             data.vehicles is list && data.vehicles.size() <= 20 &&
+             (data.vehicles.size() == 0 || data.vehicles[0] is map) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInvoiceRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 60 &&
+             data.invoiceDate is int && data.invoiceDate > 0 &&
+             data.customerCode is string && data.customerCode.size() <= 40 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             data.customerMobile is string && data.customerMobile.size() >= 7 && data.customerMobile.size() <= 30 &&
+             data.customerWhatsapp is string && data.customerWhatsapp.size() <= 30 &&
+             data.customerAddress is string && data.customerAddress.size() <= 250 &&
+             data.bikeBrand is string && data.bikeBrand.size() >= 1 && data.bikeBrand.size() <= 80 &&
+             data.bikeModel is string && data.bikeModel.size() >= 1 && data.bikeModel.size() <= 80 &&
+             data.vehicleNumberPlate is string && data.vehicleNumberPlate.size() <= 40 &&
+             data.kmReading is int && data.kmReading >= 0 &&
+             data.serviceDate is int && data.serviceDate >= 0 &&
+             (!('nextServiceReminderDate' in data) || (data.nextServiceReminderDate is int && data.nextServiceReminderDate >= 0)) &&
+             data.partsTotalPaise is int && data.partsTotalPaise >= 0 &&
+             data.labourTotalPaise is int && data.labourTotalPaise >= 0 &&
+             data.subtotalPaise is int && data.subtotalPaise >= 0 &&
+             data.discountPaise is int && data.discountPaise >= 0 &&
+             data.grandTotalPaise is int && data.grandTotalPaise >= 0 &&
+             data.paidAmountPaise is int && data.paidAmountPaise >= 0 &&
+             data.remainingDuePaise is int && data.remainingDuePaise >= 0 &&
+             data.paymentStatus in ['PAID', 'PARTIALLY_PAID', 'UNPAID'] &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.parts is list && data.parts.size() <= 50 && (data.parts.size() == 0 || data.parts[0] is map) &&
+             data.services is list && data.services.size() <= 50 && (data.services.size() == 0 || data.services[0] is map) &&
+             data.payments is list && data.payments.size() <= 50 && (data.payments.size() == 0 || data.payments[0] is map) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUdhariRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.invoiceNumber is string && data.invoiceNumber.size() <= 60 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             data.customerMobile is string && data.customerMobile.size() >= 7 && data.customerMobile.size() <= 30 &&
+             data.vehicleNumberPlate is string && data.vehicleNumberPlate.size() <= 40 &&
+             data.bikeDetails is string && data.bikeDetails.size() <= 120 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.totalUdhariPaise is int && data.totalUdhariPaise > 0 &&
+             data.paidAgainstUdhariPaise is int && data.paidAgainstUdhariPaise >= 0 &&
+             data.balanceUdhariPaise is int && data.balanceUdhariPaise >= 0 &&
+             data.status in ['PENDING', 'PARTIAL', 'SETTLED'] &&
+             data.udhariDate is int && data.udhariDate >= 0 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaidRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.invoiceNumber is string && data.invoiceNumber.size() <= 60 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             data.customerMobile is string && data.customerMobile.size() >= 7 && data.customerMobile.size() <= 30 &&
+             data.vehicleNumberPlate is string && data.vehicleNumberPlate.size() <= 40 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.amountPaidPaise is int && data.amountPaidPaise > 0 &&
+             data.paymentMethod in ['CASH', 'UPI', 'BANK_TRANSFER', 'OTHER'] &&
+             data.paidDate is int && data.paidDate >= 0 &&
+             data.referenceNote is string && data.referenceNote.size() <= 300 &&
+             data.sourceType in ['INVOICE_FULL', 'INVOICE_PARTIAL', 'UDHARI_SETTLEMENT'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+
+      // 1. Workshop Profile
+      match /workshop_profile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'workshopName', 'ownerName', 'mobileNumber',
+                           'whatsappNumber', 'address', 'city', 'state',
+                           'gstNumber', 'emailAddress', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'workshopName', 'ownerName', 'mobileNumber',
+                           'whatsappNumber', 'address', 'city', 'state',
+                           'gstNumber', 'emailAddress', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWorkshopProfile(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidWorkshopProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'workshopName', 'ownerName', 'mobileNumber',
+                           'whatsappNumber', 'address', 'city', 'state',
+                           'gstNumber', 'emailAddress', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      // 2. Customers & Linked Vehicles
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'customerCode', 'fullName', 'mobileNumber',
+                           'whatsappNumber', 'address', 'vehicles', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'customerCode', 'fullName', 'mobileNumber',
+                           'whatsappNumber', 'address', 'vehicles', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCustomerRecord(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         isValidCustomerRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().customerCode == existing().customerCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'mobileNumber', 'whatsappNumber',
+                           'address', 'vehicles', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(customerId);
+      }
+
+      // 3. Service Invoices
+      match /invoices/{invoiceId} {
+        allow get: if isOwner(userId) && isValidId(invoiceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(invoiceId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'invoiceNumber', 'invoiceDate', 'customerCode',
+                           'customerName', 'customerMobile', 'customerWhatsapp', 'customerAddress',
+                           'bikeBrand', 'bikeModel', 'vehicleNumberPlate', 'kmReading',
+                           'serviceDate', 'partsTotalPaise', 'labourTotalPaise', 'subtotalPaise',
+                           'discountPaise', 'grandTotalPaise', 'paidAmountPaise', 'remainingDuePaise',
+                           'paymentStatus', 'notes', 'parts', 'services', 'payments',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'invoiceNumber', 'invoiceDate', 'customerCode',
+                           'customerName', 'customerMobile', 'customerWhatsapp', 'customerAddress',
+                           'bikeBrand', 'bikeModel', 'vehicleNumberPlate', 'kmReading',
+                           'serviceDate', 'nextServiceReminderDate', 'partsTotalPaise',
+                           'labourTotalPaise', 'subtotalPaise', 'discountPaise',
+                           'grandTotalPaise', 'paidAmountPaise', 'remainingDuePaise',
+                           'paymentStatus', 'notes', 'parts', 'services', 'payments',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInvoiceRecord(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(invoiceId) &&
+                         isValidInvoiceRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'invoiceNumber', 'invoiceDate', 'customerCode',
+                           'customerName', 'customerMobile', 'customerWhatsapp', 'customerAddress',
+                           'bikeBrand', 'bikeModel', 'vehicleNumberPlate', 'kmReading',
+                           'serviceDate', 'nextServiceReminderDate', 'partsTotalPaise',
+                           'labourTotalPaise', 'subtotalPaise', 'discountPaise',
+                           'grandTotalPaise', 'paidAmountPaise', 'remainingDuePaise',
+                           'paymentStatus', 'notes', 'parts', 'services', 'payments',
+                           'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(invoiceId);
+      }
+
+      // 4. Separate Udhari Credit Ledger
+      match /udhari/{udhariId} {
+        allow get: if isOwner(userId) && isValidId(udhariId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(udhariId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'invoiceNumber', 'customerName', 'customerMobile',
+                           'vehicleNumberPlate', 'bikeDetails', 'description',
+                           'totalUdhariPaise', 'paidAgainstUdhariPaise', 'balanceUdhariPaise',
+                           'status', 'udhariDate', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'invoiceNumber', 'customerName', 'customerMobile',
+                           'vehicleNumberPlate', 'bikeDetails', 'description',
+                           'totalUdhariPaise', 'paidAgainstUdhariPaise', 'balanceUdhariPaise',
+                           'status', 'udhariDate', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUdhariRecord(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(udhariId) &&
+                         isValidUdhariRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'invoiceNumber', 'customerName', 'customerMobile',
+                           'vehicleNumberPlate', 'bikeDetails', 'description',
+                           'totalUdhariPaise', 'paidAgainstUdhariPaise', 'balanceUdhariPaise',
+                           'status', 'udhariDate', 'notes', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(udhariId);
+      }
+
+      // 5. Separate Paid Receipt Ledger
+      match /paid/{paidId} {
+        allow get: if isOwner(userId) && isValidId(paidId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(paidId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'invoiceNumber', 'customerName', 'customerMobile',
+                           'vehicleNumberPlate', 'description', 'amountPaidPaise',
+                           'paymentMethod', 'paidDate', 'referenceNote', 'sourceType',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'invoiceNumber', 'customerName', 'customerMobile',
+                           'vehicleNumberPlate', 'description', 'amountPaidPaise',
+                           'paymentMethod', 'paidDate', 'referenceNote', 'sourceType',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPaidRecord(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(paidId) &&
+                         isValidPaidRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'invoiceNumber', 'customerName', 'customerMobile',
+                           'vehicleNumberPlate', 'description', 'amountPaidPaise',
+                           'paymentMethod', 'paidDate', 'referenceNote', 'sourceType',
+                           'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(paidId);
+      }
+    }
+  }
+}
