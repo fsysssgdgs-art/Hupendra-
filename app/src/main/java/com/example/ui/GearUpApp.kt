@@ -58,6 +58,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,6 +73,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -143,11 +147,23 @@ fun GearUpApp(viewModel: GearUpViewModel) {
     val allInvoices by viewModel.allInvoices.collectAsStateWithLifecycle()
     val allUdhariRecords by viewModel.allUdhariRecords.collectAsStateWithLifecycle()
     val allPaidRecords by viewModel.allPaidRecords.collectAsStateWithLifecycle()
+    val allDailySalesRecords by viewModel.allDailySalesRecords.collectAsStateWithLifecycle()
     val customersWithVehicles by viewModel.customersWithVehicles.collectAsStateWithLifecycle()
     val billingState by viewModel.billingState.collectAsStateWithLifecycle()
     val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
 
     var ledgerInitialTab by remember { mutableIntStateOf(0) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshCurrentDate()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -421,6 +437,9 @@ fun GearUpApp(viewModel: GearUpViewModel) {
                                         viewModel.startNewBilling()
                                         navigateToSection(SidebarSection.NEW_BILLING)
                                     },
+                                    onOpenDailySales = {
+                                        navigateToSection(SidebarSection.LEDGER, ledgerTab = 3)
+                                    },
                                     onOpenOutstanding = {
                                         navigateToSection(SidebarSection.LEDGER, ledgerTab = 1)
                                     },
@@ -476,6 +495,8 @@ fun GearUpApp(viewModel: GearUpViewModel) {
                                     invoices = allInvoices,
                                     udhariRecords = allUdhariRecords,
                                     paidRecords = allPaidRecords,
+                                    dailySalesRecords = allDailySalesRecords,
+                                    dashboardStats = dashboardStats,
                                     workshop = workshopProfile,
                                     initialTab = ledgerInitialTab,
                                     onViewDetails = { id -> navController.navigate("invoice_detail/$id") },

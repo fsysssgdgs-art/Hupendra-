@@ -1,9 +1,13 @@
 package com.example.data.local
 
 import androidx.room.withTransaction
+import com.example.util.DailySalesCalculator
 import com.example.util.DateUtils
 import com.example.util.MoneyUtils
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import java.io.File
 
@@ -58,15 +62,37 @@ class GearUpRepository(
     val allInvoices: Flow<List<InvoiceFullRecord>> = dao.observeAllInvoicesFull()
     val allUdhariRecords: Flow<List<UdhariRecordEntity>> = dao.observeAllUdhariRecords()
     val allPaidRecords: Flow<List<PaidRecordEntity>> = dao.observeAllPaidRecords()
+    val allDailySalesRecords: Flow<List<DailySalesRecordEntity>> = dao.observeAllDailySalesRecords()
+
+    private val _currentDayMillis = MutableStateFlow(DateUtils.startOfDayMillis())
+    val currentDayMillis: StateFlow<Long> = _currentDayMillis.asStateFlow()
+
+    fun refreshCurrentDate(): Boolean {
+        val nowStart = DateUtils.startOfDayMillis()
+        val prevKey = DateUtils.formatIsoDate(_currentDayMillis.value)
+        val newKey = DateUtils.formatIsoDate(nowStart)
+        if (prevKey != newKey) {
+            _currentDayMillis.value = nowStart
+            return true
+        }
+        return false
+    }
 
     val dashboardStats: Flow<DashboardStats> = combine(
         allInvoices,
         customersWithVehicles,
-        allUdhariRecords
-    ) { invoices, customers, udharis ->
-        val todayStart = DateUtils.startOfDayMillis()
-        val todayEnd = DateUtils.endOfDayMillis()
-        var todaysSales = 0L
+        allUdhariRecords,
+        allPaidRecords,
+        _currentDayMillis
+    ) { invoices, customers, udharis, paidRecords, dayMillis ->
+        val dateKey = DateUtils.formatIsoDate(dayMillis)
+        val invoiceEntities = invoices.map { it.invoice }
+        val todaySummary = DailySalesCalculator.computeForDate(
+            invoices = invoiceEntities,
+            paidRecords = paidRecords,
+            targetDateKey = dateKey,
+            targetDayMillis = dayMillis
+        )
         var totalRevenue = 0L
         var totalReceived = 0L
         var totalOutstanding = 0L
@@ -76,9 +102,6 @@ class GearUpRepository(
 
         for (record in invoices) {
             val inv = record.invoice
-            if (inv.invoiceDate in todayStart..todayEnd) {
-                todaysSales += inv.grandTotalPaise
-            }
             totalRevenue += inv.grandTotalPaise
             totalReceived += inv.paidAmountPaise
             totalOutstanding += inv.remainingDuePaise
@@ -89,14 +112,19 @@ class GearUpRepository(
             }
         }
 
+        val paidLedgerSum = paidRecords.sumOf { it.amountPaidPaise }
         val udhariPendingBalance = udharis.sumOf { it.balanceUdhariPaise }
 
         DashboardStats(
             totalInvoices = invoices.size,
             totalCustomers = customers.size,
-            todaysSalesPaise = todaysSales,
+            todaysSalesPaise = todaySummary.totalSalesPaise,
+            todaysReceivedPaise = todaySummary.totalReceivedPaise,
+            todaysBillsCount = todaySummary.billsCount,
+            currentDayMillis = dayMillis,
+            currentDateKey = dateKey,
             totalRevenuePaise = totalRevenue,
-            totalReceivedPaise = totalReceived,
+            totalReceivedPaise = maxOf(totalReceived, paidLedgerSum),
             totalOutstandingPaise = totalOutstanding,
             totalUdhariBalancePaise = udhariPendingBalance,
             paidInvoicesCount = paidCount,
@@ -405,7 +433,7 @@ class GearUpRepository(
                 null
             }
 
-            dao.createInvoiceWithChildren(
+            val newId = dao.createInvoiceWithChildren(
                 invoice = invoiceEntity,
                 parts = partEntities,
                 labours = serviceEntities,
@@ -413,6 +441,8 @@ class GearUpRepository(
                 udhariRecord = udhariRecord,
                 paidRecord = paidRecord
             )
+            syncDailySalesRecordsLocked()
+            newId
         }
     }
 
@@ -559,6 +589,7 @@ class GearUpRepository(
                     )
                 )
             }
+            syncDailySalesRecordsLocked()
         }
     }
 
@@ -641,6 +672,7 @@ class GearUpRepository(
                     )
                 )
             }
+            syncDailySalesRecordsLocked()
         }
     }
 
@@ -729,6 +761,7 @@ class GearUpRepository(
                     sourceType = "UDHARI_SETTLEMENT"
                 )
             )
+            syncDailySalesRecordsLocked()
         }
     }
 
@@ -737,7 +770,10 @@ class GearUpRepository(
     }
 
     suspend fun deletePaidRecord(paidId: Long) {
-        dao.deletePaidRecordById(paidId)
+        database.withTransaction {
+            dao.deletePaidRecordById(paidId)
+            syncDailySalesRecordsLocked()
+        }
     }
 
     suspend fun deleteInvoice(invoiceId: Long) {
@@ -746,10 +782,27 @@ class GearUpRepository(
             dao.deleteUdhariForInvoice(invoiceId)
             dao.deletePaidRecordsForInvoice(invoiceId)
             dao.deleteInvoiceById(invoiceId)
+            syncDailySalesRecordsLocked()
         }
         existing?.invoice?.pdfFilePath?.takeIf { it.isNotBlank() }?.let { path ->
             runCatching { File(path).delete() }
         }
+    }
+
+    suspend fun ensureDailySalesSynced() {
+        database.withTransaction {
+            syncDailySalesRecordsLocked()
+        }
+    }
+
+    private suspend fun syncDailySalesRecordsLocked() {
+        val invoices = dao.getAllInvoicesOnce()
+        val paidRecords = dao.getAllPaidRecordsOnce()
+        val summaries = DailySalesCalculator.buildDailyRecords(
+            invoices = invoices,
+            paidRecords = paidRecords
+        )
+        dao.replaceDailySalesRecords(summaries)
     }
 
     suspend fun updateInvoicePdfMetadata(invoiceId: Long, pdfPath: String, generatedAt: Long) {
@@ -766,12 +819,16 @@ class GearUpRepository(
             labours = dao.getAllLaboursOnce(),
             payments = dao.getAllPaymentsOnce(),
             udhariRecords = dao.getAllUdhariRecordsOnce(),
-            paidRecords = dao.getAllPaidRecordsOnce()
+            paidRecords = dao.getAllPaidRecordsOnce(),
+            dailySalesRecords = dao.getAllDailySalesRecordsOnce()
         )
     }
 
     suspend fun restoreFullSnapshot(snapshot: FullBackupSnapshot) {
-        dao.restoreSnapshot(snapshot)
+        database.withTransaction {
+            dao.restoreSnapshot(snapshot)
+            syncDailySalesRecordsLocked()
+        }
     }
 
     private fun buildInvoiceItemsSummary(

@@ -9,17 +9,21 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCard
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CreditScore
@@ -38,6 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -55,7 +60,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.local.DailySalesRecordEntity
+import com.example.data.local.DashboardStats
 import com.example.data.local.InvoiceFullRecord
 import com.example.data.local.PaidRecordEntity
 import com.example.data.local.PaymentMethod
@@ -84,6 +92,8 @@ fun DatabaseScreen(
     invoices: List<InvoiceFullRecord>,
     udhariRecords: List<UdhariRecordEntity>,
     paidRecords: List<PaidRecordEntity>,
+    dailySalesRecords: List<DailySalesRecordEntity>,
+    dashboardStats: DashboardStats,
     workshop: WorkshopProfileEntity?,
     initialTab: Int = 0,
     onViewDetails: (Long) -> Unit,
@@ -98,10 +108,10 @@ fun DatabaseScreen(
 ) {
     val s = LocalAppStrings.current
     val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
+    var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
 
     LaunchedEffect(initialTab) {
-        selectedTab = initialTab.coerceIn(0, 2)
+        selectedTab = initialTab.coerceIn(0, 3)
     }
 
     var searchQuery by remember { mutableStateOf("") }
@@ -162,25 +172,40 @@ fun DatabaseScreen(
         }
     }
 
+    val filteredDailySales = remember(dailySalesRecords, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) dailySalesRecords
+        else dailySalesRecords.filter { d ->
+            d.dateKey.lowercase().contains(q) ||
+                DateUtils.formatDate(d.dateMillis).lowercase().contains(q)
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = selectedTab) {
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text("${s.tabBills} (${invoices.size})", maxLines = 1) },
+                text = { Text(s.tabBills, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag("db_tab_invoices")
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { Text("${s.tabUdhari} (${udhariRecords.count { it.balanceUdhariPaise > 0L }})", maxLines = 1) },
+                text = { Text(s.tabUdhari, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag("db_tab_udhari")
             )
             Tab(
                 selected = selectedTab == 2,
                 onClick = { selectedTab = 2 },
-                text = { Text("${s.tabPaid} (${paidRecords.size})", maxLines = 1) },
+                text = { Text(s.tabPaid, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.testTag("db_tab_paid")
+            )
+            Tab(
+                selected = selectedTab == 3,
+                onClick = { selectedTab = 3 },
+                text = { Text(s.daily.tabDaily, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.testTag("db_tab_daily")
             )
         }
 
@@ -514,6 +539,181 @@ fun DatabaseScreen(
                                         )
                                         IconButton(onClick = { deletePaidTarget = paid }) {
                                             Icon(Icons.Default.Delete, contentDescription = s.deleteCommon, tint = UnpaidRed)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // TAB 3: SAVED DAILY SALES HISTORY (PER CALENDAR DATE)
+                3 -> {
+                    item {
+                        WorkshopCard(borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(s.daily.dailyHistoryTitle, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = s.daily.dailyHistorySubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${s.todaysSales} (${DateUtils.formatDate(dashboardStats.currentDayMillis)})",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = MoneyUtils.formatInr(dashboardStats.todaysSalesPaise),
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalAlignment = Alignment.End
+                                    ) {
+                                        Text(
+                                            text = s.daily.todaysReceived,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = MoneyUtils.formatInr(dashboardStats.todaysReceivedPaise),
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                            color = PaidGreen,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                                HorizontalDivider()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "${s.daily.totalSalesAllTime}: ${MoneyUtils.formatInr(dashboardStats.totalRevenuePaise)}",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFamily)
+                                    )
+                                    Text(
+                                        text = "${s.daily.totalReceivedAllTime}: ${MoneyUtils.formatInr(dashboardStats.totalReceivedPaise)}",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFamily),
+                                        color = PaidGreen
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (filteredDailySales.isEmpty()) {
+                        item {
+                            EmptyStateCard(
+                                icon = Icons.Default.CalendarToday,
+                                title = s.daily.noDailyTitle,
+                                message = s.daily.noDailyMsg
+                            )
+                        }
+                    } else {
+                        items(filteredDailySales, key = { "daily_${it.dateKey}" }) { day ->
+                            val isToday = day.dateKey == dashboardStats.currentDateKey
+                            WorkshopCard(
+                                borderColor = if (isToday) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.CalendarToday,
+                                                contentDescription = DateUtils.formatDate(day.dateMillis),
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Text(
+                                                text = DateUtils.formatDate(day.dateMillis),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (isToday) {
+                                                Surface(
+                                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    border = BorderStroke(
+                                                        0.8.dp,
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        text = s.daily.todayBadge,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = s.daily.billsCountLabel(day.billsCount),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    HorizontalDivider()
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column {
+                                            Text(
+                                                text = s.daily.salesLabel,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = MoneyUtils.formatInr(day.totalSalesPaise),
+                                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(
+                                                text = s.daily.receivedLabel,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = MoneyUtils.formatInr(day.totalReceivedPaise),
+                                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFamily),
+                                                color = PaidGreen,
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         }
                                     }
                                 }

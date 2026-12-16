@@ -28,7 +28,23 @@ object LanguagePreferences {
     }
 }
 
+data class DailySalesStrings(
+    val tabDaily: String,
+    val todaysReceived: String,
+    val dailyHistoryTitle: String,
+    val dailyHistorySubtitle: String,
+    val totalSalesAllTime: String,
+    val totalReceivedAllTime: String,
+    val salesLabel: String,
+    val receivedLabel: String,
+    val todayBadge: String,
+    val noDailyTitle: String,
+    val noDailyMsg: String,
+    val billsCountLabel: (Int) -> String
+)
+
 data class AppStrings(
+    val daily: DailySalesStrings,
     val appName: String,
     val executiveTagline: String,
     // Navigation
@@ -280,6 +296,20 @@ data class AppStrings(
 }
 
 val EnglishStrings = AppStrings(
+    daily = DailySalesStrings(
+        tabDaily = "Daily",
+        todaysReceived = "Today's Received",
+        dailyHistoryTitle = "Saved Daily Sales",
+        dailyHistorySubtitle = "Resets to ₹0.00 each new day while saving previous days with date.",
+        totalSalesAllTime = "All-Time Sales",
+        totalReceivedAllTime = "All-Time Received",
+        salesLabel = "Sales",
+        receivedLabel = "Received",
+        todayBadge = "TODAY",
+        noDailyTitle = "No Daily Sales Saved Yet",
+        noDailyMsg = "Each day's total sales and received amount will be saved here with its date.",
+        billsCountLabel = { count -> if (count == 1) "1 bill" else "$count bills" }
+    ),
     appName = "GearUp Pro",
     executiveTagline = "Bike Workshop Ledger",
     navHome = "Home",
@@ -502,6 +532,20 @@ val EnglishStrings = AppStrings(
 )
 
 val HindiStrings = AppStrings(
+    daily = DailySalesStrings(
+        tabDaily = "रोज़ाना",
+        todaysReceived = "आज प्राप्त",
+        dailyHistoryTitle = "रोज़ की सेव बिक्री",
+        dailyHistorySubtitle = "नया दिन शुरू होते ही आज का हिसाब ₹0.00 से शुरू होता है और पिछले दिन तारीख के साथ सेव रहते हैं।",
+        totalSalesAllTime = "कुल बिक्री (अब तक)",
+        totalReceivedAllTime = "कुल प्राप्त (अब तक)",
+        salesLabel = "बिक्री",
+        receivedLabel = "प्राप्त",
+        todayBadge = "आज",
+        noDailyTitle = "अभी कोई रोज़ की बिक्री सेव नहीं है",
+        noDailyMsg = "हर दिन की कुल बिक्री और प्राप्त राशि तारीख के साथ यहाँ सेव रहेगी।",
+        billsCountLabel = { count -> "$count बिल" }
+    ),
     appName = "GearUp Pro",
     executiveTagline = "बाइक वर्कशॉप खाता",
     navHome = "होम",

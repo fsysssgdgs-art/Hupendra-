@@ -1,6 +1,7 @@
 package com.example.backup
 
 import com.example.data.local.CustomerEntity
+import com.example.data.local.DailySalesRecordEntity
 import com.example.data.local.FullBackupSnapshot
 import com.example.data.local.InvoiceEntity
 import com.example.data.local.InvoiceFullRecord
@@ -192,6 +193,19 @@ object BackupManager {
                         put("paidDate", pr.paidDate)
                         put("referenceNote", pr.referenceNote)
                         put("sourceType", pr.sourceType)
+                    })
+                }
+            })
+
+            put("dailySalesRecords", JSONArray().apply {
+                snapshot.dailySalesRecords.forEach { d ->
+                    put(JSONObject().apply {
+                        put("dateKey", d.dateKey)
+                        put("dateMillis", d.dateMillis)
+                        put("billsCount", d.billsCount)
+                        put("totalSalesPaise", d.totalSalesPaise)
+                        put("totalReceivedPaise", d.totalReceivedPaise)
+                        put("updatedAt", d.updatedAt)
                     })
                 }
             })
@@ -388,6 +402,21 @@ object BackupManager {
             }
         } else emptyList()
 
+        val dailyArr = root.optJSONArray("dailySalesRecords")
+        val dailySalesRecords = if (dailyArr != null) {
+            List(dailyArr.length()) { idx ->
+                val d = dailyArr.getJSONObject(idx)
+                DailySalesRecordEntity(
+                    dateKey = d.getString("dateKey"),
+                    dateMillis = d.getLong("dateMillis"),
+                    billsCount = d.optInt("billsCount", 0).coerceAtLeast(0),
+                    totalSalesPaise = d.optLong("totalSalesPaise", 0L).coerceAtLeast(0L),
+                    totalReceivedPaise = d.optLong("totalReceivedPaise", 0L).coerceAtLeast(0L),
+                    updatedAt = d.optLong("updatedAt", System.currentTimeMillis())
+                )
+            }
+        } else emptyList()
+
         return FullBackupSnapshot(
             workshopProfile = profile,
             customers = customers,
@@ -397,7 +426,8 @@ object BackupManager {
             labours = labours,
             payments = payments,
             udhariRecords = udhariRecords,
-            paidRecords = paidRecords
+            paidRecords = paidRecords,
+            dailySalesRecords = dailySalesRecords
         )
     }
 

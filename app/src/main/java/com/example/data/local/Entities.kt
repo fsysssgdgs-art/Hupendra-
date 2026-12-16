@@ -231,3 +231,22 @@ data class PaidRecordEntity(
     val referenceNote: String = "",
     val sourceType: String = "INVOICE_FULL" // INVOICE_FULL, INVOICE_PARTIAL, UDHARI_SETTLEMENT
 )
+
+/**
+ * Persisted daily sales summary saved per calendar date (yyyy-MM-dd).
+ * Yesterday's totals stay saved with their date while Today's counters reset to 0 on date change.
+ */
+@Entity(
+    tableName = "daily_sales_records",
+    indices = [
+        Index(value = ["dateMillis"])
+    ]
+)
+data class DailySalesRecordEntity(
+    @PrimaryKey val dateKey: String, // yyyy-MM-dd
+    val dateMillis: Long,
+    val billsCount: Int,
+    val totalSalesPaise: Long,
+    val totalReceivedPaise: Long,
+    val updatedAt: Long = System.currentTimeMillis()
+)

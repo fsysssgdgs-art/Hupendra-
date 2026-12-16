@@ -72,6 +72,7 @@ fun DashboardScreen(
     workshop: WorkshopProfileEntity?,
     recentInvoices: List<InvoiceFullRecord>,
     onNewBilling: () -> Unit,
+    onOpenDailySales: () -> Unit,
     onOpenOutstanding: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenInvoiceDetail: (Long) -> Unit,
@@ -177,8 +178,9 @@ fun DashboardScreen(
             }
         }
 
-        // 4 Essential Workshop KPIs (2x2 Grid — focused on what matters daily)
+        // 4 Essential Workshop KPIs (2x2 Grid — Today's Sales & Received auto-reset daily)
         item {
+            val todayDateText = DateUtils.formatDate(stats.currentDayMillis)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -188,14 +190,24 @@ fun DashboardScreen(
                     value = MoneyUtils.formatInr(stats.todaysSalesPaise),
                     icon = Icons.Default.Today,
                     accentColor = NavySecondary,
-                    modifier = Modifier.weight(1f)
+                    subtitle = "$todayDateText • ${s.daily.billsCountLabel(stats.todaysBillsCount)}",
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { onOpenDailySales() }
+                        .testTag("dashboard_todays_sales_card")
                 )
                 KpiMetricCard(
-                    title = s.totalReceived,
-                    value = MoneyUtils.formatInr(stats.totalReceivedPaise),
+                    title = s.daily.todaysReceived,
+                    value = MoneyUtils.formatInr(stats.todaysReceivedPaise),
                     icon = Icons.Default.AccountBalanceWallet,
                     accentColor = PaidGreen,
-                    modifier = Modifier.weight(1f)
+                    subtitle = todayDateText,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { onOpenDailySales() }
+                        .testTag("dashboard_todays_received_card")
                 )
             }
         }

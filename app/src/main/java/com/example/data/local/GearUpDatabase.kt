@@ -18,9 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         InvoiceLabourEntity::class,
         PaymentEntity::class,
         UdhariRecordEntity::class,
-        PaidRecordEntity::class
+        PaidRecordEntity::class,
+        DailySalesRecordEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(GearUpConverters::class)
@@ -80,6 +81,24 @@ abstract class GearUpDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_sales_records` (
+                        `dateKey` TEXT NOT NULL PRIMARY KEY,
+                        `dateMillis` INTEGER NOT NULL,
+                        `billsCount` INTEGER NOT NULL,
+                        `totalSalesPaise` INTEGER NOT NULL,
+                        `totalReceivedPaise` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_daily_sales_records_dateMillis` ON `daily_sales_records` (`dateMillis`)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: GearUpDatabase? = null
 
@@ -90,7 +109,7 @@ abstract class GearUpDatabase : RoomDatabase() {
                     GearUpDatabase::class.java,
                     "gearup_pro_db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

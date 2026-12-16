@@ -35,6 +35,10 @@ data class DashboardStats(
     val totalInvoices: Int = 0,
     val totalCustomers: Int = 0,
     val todaysSalesPaise: Long = 0L,
+    val todaysReceivedPaise: Long = 0L,
+    val todaysBillsCount: Int = 0,
+    val currentDayMillis: Long = System.currentTimeMillis(),
+    val currentDateKey: String = "",
     val totalRevenuePaise: Long = 0L,
     val totalReceivedPaise: Long = 0L,
     val totalOutstandingPaise: Long = 0L,
@@ -53,5 +57,6 @@ data class FullBackupSnapshot(
     val labours: List<InvoiceLabourEntity>,
     val payments: List<PaymentEntity>,
     val udhariRecords: List<UdhariRecordEntity> = emptyList(),
-    val paidRecords: List<PaidRecordEntity> = emptyList()
+    val paidRecords: List<PaidRecordEntity> = emptyList(),
+    val dailySalesRecords: List<DailySalesRecordEntity> = emptyList()
 )

@@ -11,6 +11,7 @@ import com.example.data.local.BillingCustomerVehicleInput
 import com.example.data.local.BillingPartInput
 import com.example.data.local.BillingServiceInput
 import com.example.data.local.CustomerWithVehicles
+import com.example.data.local.DailySalesRecordEntity
 import com.example.data.local.DashboardStats
 import com.example.data.local.FullBackupSnapshot
 import com.example.data.local.GearUpDatabase
@@ -28,9 +29,11 @@ import com.example.ui.i18n.AppStrings
 import com.example.ui.i18n.LanguagePreferences
 import com.example.ui.i18n.stringsFor
 import com.example.util.BillCalculationResult
+import com.example.util.DateUtils
 import com.example.util.MoneyUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +44,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -141,6 +145,9 @@ class GearUpViewModel(
     val allPaidRecords: StateFlow<List<PaidRecordEntity>> = repository.allPaidRecords
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val allDailySalesRecords: StateFlow<List<DailySalesRecordEntity>> = repository.allDailySalesRecords
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _language = MutableStateFlow(LanguagePreferences.getLanguage(application))
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
 
@@ -158,9 +165,27 @@ class GearUpViewModel(
 
     init {
         viewModelScope.launch {
+            repository.ensureDailySalesSynced()
             if (_billingState.value.invoiceNumber.isBlank()) {
                 val invNo = repository.generateNextInvoiceNumber()
                 _billingState.update { it.copy(invoiceNumber = invNo) }
+            }
+        }
+        viewModelScope.launch {
+            while (isActive) {
+                val now = System.currentTimeMillis()
+                val millisUntilMidnight = (DateUtils.endOfDayMillis(now) - now + 100L).coerceIn(1_000L, 30_000L)
+                delay(millisUntilMidnight)
+                refreshCurrentDate()
+            }
+        }
+    }
+
+    fun refreshCurrentDate() {
+        val changed = repository.refreshCurrentDate()
+        if (changed) {
+            viewModelScope.launch {
+                repository.ensureDailySalesSynced()
             }
         }
     }

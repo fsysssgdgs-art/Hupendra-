@@ -154,6 +154,27 @@ interface WorkshopDao {
     @Query("DELETE FROM paid_records WHERE invoiceId = :invoiceId")
     suspend fun deletePaidRecordsForInvoice(invoiceId: Long)
 
+    // Saved Daily Sales History
+    @Query("SELECT * FROM daily_sales_records ORDER BY dateKey DESC")
+    fun observeAllDailySalesRecords(): Flow<List<DailySalesRecordEntity>>
+
+    @Query("SELECT * FROM daily_sales_records ORDER BY dateKey DESC")
+    suspend fun getAllDailySalesRecordsOnce(): List<DailySalesRecordEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertDailySalesRecordsRaw(records: List<DailySalesRecordEntity>)
+
+    @Query("DELETE FROM daily_sales_records")
+    suspend fun clearAllDailySalesRecords()
+
+    @Transaction
+    suspend fun replaceDailySalesRecords(records: List<DailySalesRecordEntity>) {
+        clearAllDailySalesRecords()
+        if (records.isNotEmpty()) {
+            insertDailySalesRecordsRaw(records)
+        }
+    }
+
     // Snapshot export helpers
     @Query("SELECT * FROM customers")
     suspend fun getAllCustomersOnce(): List<CustomerEntity>
@@ -269,6 +290,7 @@ interface WorkshopDao {
 
     @Transaction
     suspend fun restoreSnapshot(snapshot: FullBackupSnapshot) {
+        clearAllDailySalesRecords()
         clearAllPaidRecords()
         clearAllUdhariRecords()
         clearAllPayments()
@@ -288,5 +310,6 @@ interface WorkshopDao {
         if (snapshot.payments.isNotEmpty()) insertPayments(snapshot.payments)
         if (snapshot.udhariRecords.isNotEmpty()) insertUdhariRaw(snapshot.udhariRecords)
         if (snapshot.paidRecords.isNotEmpty()) insertPaidRaw(snapshot.paidRecords)
+        if (snapshot.dailySalesRecords.isNotEmpty()) insertDailySalesRecordsRaw(snapshot.dailySalesRecords)
     }
 }
