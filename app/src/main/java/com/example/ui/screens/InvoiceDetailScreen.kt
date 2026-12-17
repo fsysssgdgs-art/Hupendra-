@@ -53,6 +53,7 @@ import com.example.ui.components.ConfirmDestructiveDialog
 import com.example.ui.components.PaymentStatusBadge
 import com.example.ui.components.RecordPaymentDialog
 import com.example.ui.components.WorkshopCard
+import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.PaidGreen
@@ -77,6 +78,7 @@ fun InvoiceDetailScreen(
     BackHandler { onBack() }
 
     val s = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val context = LocalContext.current
     var showPaymentDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -159,11 +161,11 @@ fun InvoiceDetailScreen(
                         OutlinedButton(
                             onClick = {
                                 onSavePdfInDb(inv.id) { file ->
-                                    val msg = WhatsAppUtils.buildInvoiceShareMessage(record, workshop)
+                                    val msg = WhatsAppUtils.buildInvoiceShareMessage(record, workshop, language)
                                     val shared = WhatsAppUtils.sharePdfFile(
                                         context,
                                         file,
-                                        "Invoice ${inv.invoiceNumber}",
+                                        "${s.tabBills} ${inv.invoiceNumber}",
                                         msg
                                     )
                                     if (!shared) {
@@ -207,7 +209,7 @@ fun InvoiceDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     val phone = inv.customerWhatsapp.ifBlank { inv.customerMobile }
-                                    val msg = WhatsAppUtils.buildInvoiceShareMessage(record, workshop)
+                                    val msg = WhatsAppUtils.buildInvoiceShareMessage(record, workshop, language)
                                     if (!WhatsAppUtils.openWhatsAppMessage(context, phone, msg)) {
                                         Toast.makeText(context, s.whatsappNotInstalled, Toast.LENGTH_SHORT).show()
                                     }

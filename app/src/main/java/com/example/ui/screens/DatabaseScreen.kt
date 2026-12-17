@@ -78,6 +78,7 @@ import com.example.ui.components.RecordPaymentDialog
 import com.example.ui.components.RecordUdhariPaymentDialog
 import com.example.ui.components.UdhariStatusBadge
 import com.example.ui.components.WorkshopCard
+import com.example.ui.i18n.LocalAppLanguage
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.PaidGreen
@@ -107,6 +108,7 @@ fun DatabaseScreen(
     onExportPdfToUri: (Long, android.net.Uri) -> Unit
 ) {
     val s = LocalAppStrings.current
+    val language = LocalAppLanguage.current
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
 
@@ -459,7 +461,7 @@ fun DatabaseScreen(
                                                 Text(s.receivePaymentBtn, color = Color.White)
                                             }
                                             OutlinedButton(onClick = {
-                                                val msg = WhatsAppUtils.buildUdhariReminderMessage(udhari, workshop)
+                                                val msg = WhatsAppUtils.buildUdhariReminderMessage(udhari, workshop, language)
                                                 if (!WhatsAppUtils.openWhatsAppMessage(context, udhari.customerMobile, msg)) {
                                                     Toast.makeText(context, s.whatsappNotInstalled, Toast.LENGTH_SHORT).show()
                                                 }

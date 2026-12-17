@@ -7,6 +7,8 @@ import androidx.core.content.FileProvider
 import com.example.data.local.InvoiceFullRecord
 import com.example.data.local.UdhariRecordEntity
 import com.example.data.local.WorkshopProfileEntity
+import com.example.ui.i18n.AppLanguage
+import com.example.ui.i18n.stringsFor
 import java.io.File
 import java.net.URLEncoder
 
@@ -23,12 +25,30 @@ object WhatsAppUtils {
 
     fun buildPaymentReminderMessage(
         record: InvoiceFullRecord,
-        workshop: WorkshopProfileEntity?
+        workshop: WorkshopProfileEntity?,
+        language: AppLanguage = AppLanguage.ENGLISH
     ): String {
         val inv = record.invoice
-        val shopName = workshop?.workshopName?.takeIf { it.isNotBlank() } ?: "GearUp Pro Workshop"
+        val defaultShop = if (language == AppLanguage.HINDI) "GearUp Pro वर्कशॉप" else "GearUp Pro Workshop"
+        val shopName = workshop?.workshopName?.takeIf { it.isNotBlank() } ?: defaultShop
         val shopPhone = workshop?.mobileNumber?.takeIf { it.isNotBlank() } ?: ""
         val platePart = inv.vehicleNumberPlate.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+        if (language == AppLanguage.HINDI) {
+            return buildString {
+                append("नमस्ते ${inv.customerName} जी,\n\n")
+                append("$shopName की ओर से आपकी ${inv.bikeBrand} ${inv.bikeModel}$platePart की सर्विस के बकाया भुगतान का विनम्र अनुस्मारक।\n")
+                append("बिल नंबर: ${inv.invoiceNumber}\n")
+                append("तारीख: ${DateUtils.formatDate(inv.invoiceDate)}\n")
+                append("कुल बिल: ${MoneyUtils.formatInr(inv.grandTotalPaise)}\n")
+                append("जमा राशि: ${MoneyUtils.formatInr(inv.paidAmountPaise)}\n")
+                append("बाकी उधारी / बकाया: ${MoneyUtils.formatInr(inv.remainingDuePaise)}\n\n")
+                append("कृपया अपनी सुविधा अनुसार बाकी राशि जमा कर दें। ")
+                if (shopPhone.isNotBlank()) {
+                    append("किसी भी जानकारी के लिए कॉल करें: $shopPhone। ")
+                }
+                append("धन्यवाद!")
+            }
+        }
         return buildString {
             append("Hello ${inv.customerName},\n\n")
             append("Gentle payment reminder from $shopName regarding service for your ")
@@ -48,10 +68,34 @@ object WhatsAppUtils {
 
     fun buildUdhariReminderMessage(
         udhari: UdhariRecordEntity,
-        workshop: WorkshopProfileEntity?
+        workshop: WorkshopProfileEntity?,
+        language: AppLanguage = AppLanguage.ENGLISH
     ): String {
-        val shopName = workshop?.workshopName?.takeIf { it.isNotBlank() } ?: "GearUp Pro Workshop"
+        val defaultShop = if (language == AppLanguage.HINDI) "GearUp Pro वर्कशॉप" else "GearUp Pro Workshop"
+        val shopName = workshop?.workshopName?.takeIf { it.isNotBlank() } ?: defaultShop
         val shopPhone = workshop?.mobileNumber?.takeIf { it.isNotBlank() } ?: ""
+        if (language == AppLanguage.HINDI) {
+            return buildString {
+                append("नमस्ते ${udhari.customerName} जी,\n\n")
+                append("$shopName की ओर से बकाया उधारी भुगतान का विनम्र अनुस्मारक।\n")
+                if (udhari.invoiceNumber.isNotBlank()) {
+                    append("बिल नंबर: ${udhari.invoiceNumber}\n")
+                }
+                if (udhari.bikeDetails.isNotBlank() || udhari.vehicleNumberPlate.isNotBlank()) {
+                    append("वाहन: ${udhari.bikeDetails} ${udhari.vehicleNumberPlate}".trim() + "\n")
+                }
+                if (udhari.description.isNotBlank()) {
+                    append("काम / सामान: ${udhari.description}\n")
+                }
+                append("तारीख: ${DateUtils.formatDate(udhari.udhariDate)}\n")
+                append("कुल उधारी: ${MoneyUtils.formatInr(udhari.totalUdhariPaise)}\n")
+                append("जमा राशि: ${MoneyUtils.formatInr(udhari.paidAgainstUdhariPaise)}\n")
+                append("बाकी बकाया: ${MoneyUtils.formatInr(udhari.balanceUdhariPaise)}\n\n")
+                append("कृपया सुविधा अनुसार बाकी राशि जमा कर दें। ")
+                if (shopPhone.isNotBlank()) append("संपर्क: $shopPhone। ")
+                append("धन्यवाद!")
+            }
+        }
         return buildString {
             append("Hello ${udhari.customerName},\n\n")
             append("Gentle Udhari balance reminder from $shopName.\n")
@@ -59,7 +103,7 @@ object WhatsAppUtils {
                 append("Invoice No: ${udhari.invoiceNumber}\n")
             }
             if (udhari.bikeDetails.isNotBlank() || udhari.vehicleNumberPlate.isNotBlank()) {
-                append("Vehicle: ${udhari.bikeDetails} ${udhari.vehicleNumberPlate}\n".trim() + "\n")
+                append("Vehicle: ${udhari.bikeDetails} ${udhari.vehicleNumberPlate}".trim() + "\n")
             }
             append("Work / Item: ${udhari.description}\n")
             append("Date: ${DateUtils.formatDate(udhari.udhariDate)}\n")
@@ -74,11 +118,26 @@ object WhatsAppUtils {
 
     fun buildInvoiceShareMessage(
         record: InvoiceFullRecord,
-        workshop: WorkshopProfileEntity?
+        workshop: WorkshopProfileEntity?,
+        language: AppLanguage = AppLanguage.ENGLISH
     ): String {
         val inv = record.invoice
-        val shopName = workshop?.workshopName?.takeIf { it.isNotBlank() } ?: "GearUp Pro Workshop"
+        val defaultShop = if (language == AppLanguage.HINDI) "GearUp Pro वर्कशॉप" else "GearUp Pro Workshop"
+        val shopName = workshop?.workshopName?.takeIf { it.isNotBlank() } ?: defaultShop
         val platePart = inv.vehicleNumberPlate.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+        if (language == AppLanguage.HINDI) {
+            val statusText = stringsFor(AppLanguage.HINDI).statusLabel(inv.paymentStatus)
+            return buildString {
+                append("$shopName से बिल ${inv.invoiceNumber}\n")
+                append("ग्राहक: ${inv.customerName}\n")
+                append("वाहन: ${inv.bikeBrand} ${inv.bikeModel}$platePart\n")
+                append("कुल: ${MoneyUtils.formatInr(inv.grandTotalPaise)} | ")
+                append("जमा: ${MoneyUtils.formatInr(inv.paidAmountPaise)} | ")
+                append("बाकी: ${MoneyUtils.formatInr(inv.remainingDuePaise)}\n")
+                append("स्थिति: $statusText\n")
+                append("$shopName आने के लिए धन्यवाद!")
+            }
+        }
         return buildString {
             append("Invoice ${inv.invoiceNumber} from $shopName\n")
             append("Customer: ${inv.customerName}\n")

@@ -4,6 +4,8 @@ import com.example.data.local.InvoiceEntity
 import com.example.data.local.PaidRecordEntity
 import com.example.data.local.PaymentMethod
 import com.example.data.local.PaymentStatus
+import com.example.data.local.UdhariRecordEntity
+import com.example.data.local.WorkshopProfileEntity
 import com.example.ui.BillingFormState
 import com.example.ui.BillingPartDraft
 import com.example.ui.BillingServiceDraft
@@ -13,6 +15,7 @@ import com.example.ui.i18n.stringsFor
 import com.example.util.DailySalesCalculator
 import com.example.util.DateUtils
 import com.example.util.MoneyUtils
+import com.example.util.WhatsAppUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -171,5 +174,38 @@ class GearUpUnitTest {
         assertEquals(150000L, savedHistory.first().totalSalesPaise)
         assertEquals(100000L, savedHistory.first().totalReceivedPaise)
         assertEquals(1, savedHistory.first().billsCount)
+    }
+
+    @Test
+    fun udhariReminderMessage_respectsSelectedAppLanguage() {
+        val workshop = WorkshopProfileEntity(
+            workshopName = "Sharma Bike Care",
+            mobileNumber = "9876543210"
+        )
+        val udhari = UdhariRecordEntity(
+            id = 1L,
+            invoiceNumber = "INV-20261216-001",
+            customerName = "Ramesh Kumar",
+            customerMobile = "9123456789",
+            vehicleNumberPlate = "MH12AB1234",
+            bikeDetails = "Hero Splendor",
+            description = "Full Service",
+            totalUdhariPaise = 150000L,
+            paidAgainstUdhariPaise = 50000L,
+            balanceUdhariPaise = 100000L,
+            status = "PARTIAL"
+        )
+
+        val hindiReminder = WhatsAppUtils.buildUdhariReminderMessage(udhari, workshop, AppLanguage.HINDI)
+        assertTrue(hindiReminder.contains("नमस्ते Ramesh Kumar जी"))
+        assertTrue(hindiReminder.contains("Sharma Bike Care"))
+        assertTrue(hindiReminder.contains("बाकी बकाया: ₹1,000.00"))
+        assertTrue(hindiReminder.contains("धन्यवाद!"))
+
+        val englishReminder = WhatsAppUtils.buildUdhariReminderMessage(udhari, workshop, AppLanguage.ENGLISH)
+        assertTrue(englishReminder.contains("Hello Ramesh Kumar"))
+        assertTrue(englishReminder.contains("Gentle Udhari balance reminder from Sharma Bike Care"))
+        assertTrue(englishReminder.contains("Remaining Balance: ₹1,000.00"))
+        assertTrue(englishReminder.contains("Thank you!"))
     }
 }
